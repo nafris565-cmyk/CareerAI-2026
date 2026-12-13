@@ -1,70 +1,196 @@
 import pandas as pd
-
-# Dataset location
-DATA_PATH = "data/careers.csv"
+from pathlib import Path
 
 
-def get_career_recommendations(student_skills):
+# =========================================
+# CAREER DATABASE LOCATION
+# =========================================
 
-    # Step 1: Read career dataset
-    data = pd.read_csv(DATA_PATH)
+BASE_DIR = Path(__file__).resolve().parent
+CAREER_FILE = BASE_DIR / "data" / "careers.csv"
 
-    # Step 2: Normalize student skills
-    student_skills = {
-        skill.strip().lower()
-        for skill in student_skills
+
+# =========================================
+# LOAD CAREER DATABASE
+# =========================================
+
+def load_careers():
+
+    if not CAREER_FILE.exists():
+        raise FileNotFoundError(
+            f"Career database not found: {CAREER_FILE}"
+        )
+
+    df = pd.read_csv(CAREER_FILE)
+
+    required_columns = [
+        "career",
+        "field",
+        "description",
+        "education",
+        "study_path",
+        "skills",
+        "interests"
+    ]
+
+    missing = [
+        column for column in required_columns
+        if column not in df.columns
+    ]
+
+    if missing:
+        raise ValueError(
+            f"Missing CSV columns: {missing}"
+        )
+
+    df = df.fillna("")
+
+    return df
+
+
+# =========================================
+# CONVERT CSV VALUES TO LISTS
+# =========================================
+
+def convert_to_list(value):
+
+    if pd.isna(value) or not str(value).strip():
+        return []
+
+    return [
+        item.strip()
+        for item in str(value).split("|")
+        if item.strip()
+    ]
+
+
+# =========================================
+# CAREER MATCHING ENGINE
+# =========================================
+
+def get_career_recommendations(
+    skills,
+    interests=None,
+    education=None
+):
+
+    df = load_careers()
+
+    selected_skills = {
+        str(skill).strip().lower()
+        for skill in (skills or [])
+    }
+
+    selected_interests = {
+        str(interest).strip().lower()
+        for interest in (interests or [])
     }
 
     results = []
 
-    # Step 3: Analyze every career
-    for _, career in data.iterrows():
+    for _, row in df.iterrows():
 
-        # Get required skills
-        required_skills = {
-            skill.strip().lower()
-            for skill in career["skills"].split(",")
+        required_skills = convert_to_list(
+            row["skills"]
+        )
+
+        career_interests = convert_to_list(
+            row["interests"]
+        )
+
+        career_skills = {
+            skill.lower()
+            for skill in required_skills
         }
 
-        # Step 4: Find matching skills
-        matched = student_skills.intersection(
-            required_skills
+        career_interests_set = {
+            interest.lower()
+            for interest in career_interests
+        }
+
+        matched_skills = (
+            selected_skills & career_skills
         )
 
-        # Step 5: Find missing skills
-        missing = required_skills.difference(
-            student_skills
+        missing_skills = (
+            career_skills - selected_skills
         )
 
-        # Step 6: Calculate matching percentage
-        score = (
-            len(matched) / len(required_skills)
-        ) * 100
+        matched_interests = (
+            selected_interests
+            & career_interests_set
+        )
 
-        # Step 7: Store recommendation
+        # Skill match percentage
+        if career_skills:
+
+            skill_score = (
+                len(matched_skills)
+                / len(career_skills)
+            ) * 70
+
+        else:
+            skill_score = 0
+
+        # Interest match percentage
+        if career_interests_set:
+
+            interest_score = (
+                len(matched_interests)
+                / len(career_interests_set)
+            ) * 30
+
+        else:
+            interest_score = 0
+
+        score = round(
+            skill_score + interest_score,
+            2
+        )
+
+        # Education information
+        education_path = str(
+            row["education"]
+        )
+
+        if education:
+            education_text = education_path
+        else:
+            education_text = education_path
+
         results.append({
 
-            "career": career["career"],
+            "career": row["career"],
 
-            "field": career["field"],
+            "field": row["field"],
 
-            "description": career["description"],
+            "description": row["description"],
 
-            "score": round(score, 2),
+            "education": education_text,
 
-            "matched_skills": sorted(matched),
+            "study_path": row["study_path"],
 
-            "missing_skills": sorted(missing),
+            "required_skills": required_skills,
 
-            "study_path": career["study_path"]
+            "matched_skills": sorted(
+                matched_skills
+            ),
+
+            "missing_skills": sorted(
+                missing_skills
+            ),
+
+            "matched_interests": sorted(
+                matched_interests
+            ),
+
+            "score": score
 
         })
 
-    # Step 8: Sort highest matching careers first
     results.sort(
         key=lambda item: item["score"],
         reverse=True
     )
 
-    # Step 9: Return top 5 careers
-    return results[:5]
+    return results

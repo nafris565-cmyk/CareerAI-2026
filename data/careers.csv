@@ -1,16 +1,63 @@
-career,field,description,skills,study_path
-Software Engineer,Technology,Develops software applications,"Python,Programming,Problem Solving,Git",Computer Science
-AI Engineer,Technology,Develops artificial intelligence systems,"Python,Mathematics,Machine Learning,Problem Solving",Artificial Intelligence
-Data Scientist,Technology,Analyzes data and builds predictive models,"Python,Statistics,Mathematics,Data Analysis",Data Science
-DevOps Engineer,Technology,Manages software infrastructure and deployment,"Linux,Python,Cloud,Git,Problem Solving",Cloud Computing
-Cybersecurity Analyst,Technology,Protects computer systems and networks,"Networking,Linux,Security,Problem Solving",Cybersecurity
-Web Developer,Technology,Builds websites and web applications,"HTML,CSS,JavaScript,Programming",Web Development
-Doctor,Healthcare,Diagnoses and treats medical conditions,"Biology,Science,Communication,Problem Solving",Medicine
-Nurse,Healthcare,Provides patient care and medical support,"Biology,Science,Communication,Teamwork",Nursing
-Teacher,Education,Educates and guides students,"Communication,Leadership,Creativity,Subject Knowledge",Education
-Business Analyst,Business,Analyzes business processes and requirements,"Communication,Statistics,Problem Solving,Data Analysis",Business Administration
-Graphic Designer,Creative,Creates visual communication designs,"Creativity,Design,Communication,Problem Solving",Graphic Design
-Accountant,Finance,Manages financial records and reports,"Mathematics,Accounting,Attention to Detail,Excel",Accounting
-UI UX Designer,Creative,Designs user-friendly digital experiences,"Creativity,Design,Research,Communication",UI UX Design
-Cloud Engineer,Technology,Manages cloud computing infrastructure,"Linux,Cloud,Networking,Programming",Cloud Computing
-Mechanical Engineer,Engineering,Designs and develops mechanical systems,"Mathematics,Physics,Problem Solving,Design",Mechanical Engineering
+career,field,description,education,study_path,skills,interests
+Software Engineer,Technology,Designs and develops software applications,Computer Science or Software Engineering,Programming|Python|Java|Data Structures|Git,Technology|Engineering
+AI Engineer,Technology,Builds artificial intelligence applications,Computer Science or AI Engineering,Python|Mathematics|Machine Learning|Deep Learning,Technology|Mathematics|Science
+Machine Learning Engineer,Technology,Develops machine learning systems,Computer Science or AI Engineering,Python|Statistics|Machine Learning|Data Analysis,Technology|Mathematics
+MLOps Engineer,Technology,Manages machine learning deployment and operations,Computer Science or Software Engineering,Linux|Python|Docker|Cloud|Git|Machine Learning,Technology|Engineering
+DevOps Engineer,Technology,Automates software development and deployment,Computer Science or IT, Linux|Git|Docker|Cloud|Networking,Technology|Engineering
+Cybersecurity Analyst,Technology,Protects systems and networks from cyber threats,Computer Science or Cybersecurity,Networking|Linux|Security|Python,Technology|Science
+Data Scientist,Technology,Analyzes data to discover useful insights,Data Science or Computer Science,Python|Statistics|Machine Learning|Data Analysis,Technology|Mathematics|Science
+Data Analyst,Technology,Studies data and prepares analytical reports,Data Analytics or IT,SQL|Python|Statistics|Data Analysis,Technology|Mathematics|Business
+Cloud Engineer,Technology,Builds and manages cloud infrastructure,Computer Science or IT,Linux|Networking|Cloud|Docker|Python,Technology|Engineering
+Web Developer,Technology,Creates websites and web applications,Computer Science or Web Development,HTML|CSS|JavaScript|Python|Git,Technology|Creative Design
+Mobile App Developer,Technology,Develops applications for mobile devices,Computer Science or Software Engineering,Java|Kotlin|Python|Programming|Git,Technology|Creative Design
+Network Engineer,Technology,Designs and maintains computer networks,Computer Networking or IT,Networking|Linux|Security|Problem Solving,Technology|Engineering
+Database Administrator,Technology,Manages and protects organizational databases,Computer Science or IT,SQL|Database Management|Security|Problem Solving,Technology|Mathematics
+Game Developer,Technology,Creates interactive computer games,Computer Science or Game Development,Programming|Python|Mathematics|Creativity,Technology|Creative Design
+IT Support Specialist,Technology,Provides technical support to computer users,Information Technology,Networking|Linux|Communication|Problem Solving,Technology|Education
+Doctor,Healthcare,Diagnoses illnesses and provides medical treatment,Recognized Medical Degree,Medical Science|Biology|Communication|Problem Solving,Healthcare|Science
+Surgeon,Healthcare,Performs surgical procedures after specialist training,Medical Degree and Specialist Training,Medical Science|Biology|Science|Problem Solving,Healthcare|Science
+Nurse,Healthcare,Provides patient care and clinical support,Recognized Nursing Qualification,Biology|Communication|Healthcare|Science,Healthcare|Science
+Pharmacist,Healthcare,Provides medicine and pharmaceutical services,Recognized Pharmacy Qualification,Chemistry|Biology|Medical Science|Communication,Healthcare|Science
+Dentist,Healthcare,Provides oral and dental healthcare,Recognized Dental Degree,Biology|Science|Communication|Problem Solving,Healthcare|Science
+Physiotherapist,Healthcare,Helps patients improve movement and physical function,Recognized Physiotherapy Qualification,Biology|Science|Communication|Problem Solving,Healthcare|Science
+Medical Laboratory Scientist,Healthcare,Performs laboratory tests for medical diagnosis,Recognized Medical Laboratory Qualification,Biology|Chemistry|Science|Problem Solving,Healthcare|Science
+Veterinarian,Healthcare,Cares for animal health and medical treatment,Recognized Veterinary Degree,Biology|Science|Communication|Problem Solving,Healthcare|Science
+Lawyer,Law,Provides legal advice and represents clients,Recognized Law Degree and Professional Qualification,Law|Communication|Research|Critical Thinking,Education|Business
+Judge,Law,Interprets laws and makes judicial decisions,Legal Education and Required Judicial Experience,Law|Communication|Research|Critical Thinking,Education|Business
+Legal Advisor,Law,Advises organizations on legal matters,Recognized Legal Qualification,Law|Research|Communication|Problem Solving,Business|Education
+Police Officer,Government,Maintains public safety and enforces laws,Required Police Recruitment Qualifications,Communication|Leadership|Problem Solving|Physical Fitness,Science|Education
+Civil Servant,Government,Works in public administration and government services,Relevant Recognized Qualification,Communication|Leadership|Research|Problem Solving,Education|Business
+Diplomat,Government,Represents a country in international relations,Relevant University Qualification,Communication|Research|Leadership|Languages,Business|Education
+Entrepreneur,Business,Creates and manages business ventures,Business Education or Relevant Experience,Business Management|Leadership|Communication|Creativity,Business|Mathematics
+Business Manager,Business,Plans and manages business operations,Business Management or Related Degree,Business Management|Leadership|Communication|Problem Solving,Business
+Accountant,Business,Maintains financial records and prepares accounts,Accounting or Finance Qualification,Accounting|Mathematics|Statistics|Communication,Business|Mathematics
+Financial Analyst,Business,Studies financial information for decision making,Finance or Economics Degree,Mathematics|Statistics|Data Analysis|Accounting,Business|Mathematics
+Marketing Manager,Business,Plans marketing campaigns and business growth,Marketing or Business Degree,Communication|Creativity|Data Analysis|Leadership,Business|Creative Design
+Human Resources Manager,Business,Manages recruitment and employee development,Human Resources or Business Qualification,Communication|Leadership|Problem Solving|Business Management,Business|Education
+Business Analyst,Business,Studies business processes and recommends improvements,Business Analytics or IT,Data Analysis|Statistics|Communication|Problem Solving,Business|Technology
+Teacher,Education,Teaches students and supports learning development,Relevant Degree and Teaching Qualification,Communication|Leadership|Science|Mathematics,Education|Science
+Lecturer,Education,Teaches advanced subjects in higher education,Relevant Degree and Higher Education Qualifications,Research|Communication|Leadership|Problem Solving,Education|Science
+Professor,Education,Conducts academic research and teaches at universities,Advanced Academic Qualifications,Research|Communication|Leadership|Problem Solving,Education|Science
+Educational Consultant,Education,Advises institutions on teaching and learning,Education or Relevant Professional Qualification,Communication|Leadership|Research|Problem Solving,Education|Business
+Civil Engineer,Engineering,Designs and supervises infrastructure projects,Civil Engineering Degree,Mathematics|Science|Problem Solving|Design,Engineering|Mathematics
+Mechanical Engineer,Engineering,Designs and develops mechanical systems,Mechanical Engineering Degree,Mathematics|Science|Problem Solving|Design,Engineering|Science
+Electrical Engineer,Engineering,Designs electrical systems and equipment,Electrical Engineering Degree,Mathematics|Science|Problem Solving|Programming,Engineering|Science
+Electronic Engineer,Engineering,Develops electronic devices and circuits,Electronic Engineering Degree,Mathematics|Science|Programming|Problem Solving,Engineering|Technology
+Chemical Engineer,Engineering,Develops industrial chemical processes,Chemical Engineering Degree,Chemistry|Mathematics|Science|Problem Solving,Engineering|Science
+Aerospace Engineer,Engineering,Designs aircraft and aerospace systems,Aerospace or Mechanical Engineering Degree,Mathematics|Physics|Science|Programming,Engineering|Science
+Architect,Architecture,Designs buildings and built environments,Recognized Architecture Qualification,Design|Creativity|Mathematics|Problem Solving,Engineering|Creative Design
+Graphic Designer,Creative,Creates visual communication and graphic content,Design Qualification or Portfolio,Design|Creativity|Communication,Creative Design
+UI UX Designer,Creative,Designs accessible and user friendly digital experiences,Design or Human Computer Interaction Qualification,Design|Creativity|Problem Solving|Communication,Creative Design|Technology
+Animator,Creative,Creates animated visual content,Animation or Digital Media Qualification,Creativity|Design|Problem Solving,Creative Design
+Video Editor,Creative,Edits video content for media and communication,Media Production or Relevant Experience,Creativity|Design|Communication,Creative Design
+Photographer,Creative,Captures and edits photographs for different purposes,Photography Education or Portfolio,Creativity|Design|Communication,Creative Design
+Journalist,Media,Researches and reports news and public information,Journalism or Media Qualification,Communication|Research|Writing|Critical Thinking,Education|Creative Design
+Content Creator,Media,Produces digital content for online audiences,Media or Relevant Practical Experience,Creativity|Communication|Design|Writing,Creative Design|Business
+Biologist,Science,Studies living organisms and biological systems,Biology or Life Sciences Degree,Biology|Science|Research|Statistics,Science|Healthcare
+Chemist,Science,Studies chemical substances and reactions,Chemistry Degree,Chemistry|Mathematics|Science|Research,Science|Engineering
+Physicist,Science,Studies matter energy and physical phenomena,Physics Degree,Mathematics|Science|Research|Problem Solving,Science|Mathematics
+Research Scientist,Science,Conducts scientific research and experiments,Relevant Science Degree and Research Training,Science|Statistics|Research|Problem Solving,Science|Mathematics
+Agricultural Scientist,Agriculture,Studies methods to improve agricultural production,Agriculture or Agricultural Science Degree,Biology|Science|Data Analysis|Research,Agriculture|Science
+Agricultural Engineer,Engineering,Develops technology for agricultural systems,Agricultural Engineering Degree,Mathematics|Science|Design|Problem Solving,Engineering|Agriculture
+Pilot,Aviation,Operates aircraft after approved flight training,Required Aviation Training and Licence,Mathematics|Science|Communication|Problem Solving,Engineering|Science
+Hotel Manager,Hospitality,Manages hotel operations and guest services,Hospitality or Business Qualification,Communication|Leadership|Business Management|Problem Solving,Business|Education
