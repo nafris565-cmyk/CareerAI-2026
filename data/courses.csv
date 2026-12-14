@@ -1,0 +1,16 @@
+course_name,field,skill,platform,url,level
+Python for Beginners,Software Engineering,Python,Python Official,https://docs.python.org/3/tutorial/,Beginner
+CS50 Introduction to Computer Science,Software Engineering,Programming,Harvard,https://cs50.harvard.edu/x/,Beginner
+Git and GitHub Skills,Software Engineering,Git,GitHub Skills,https://skills.github.com/,Beginner
+Web Development,Software Engineering,HTML,freeCodeCamp,https://www.freecodecamp.org/learn/,Beginner
+JavaScript Learning,Software Engineering,JavaScript,MDN,https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide,Intermediate
+Docker Getting Started,DevOps,Docker,Docker Docs,https://docs.docker.com/get-started/,Beginner
+Kubernetes Tutorials,DevOps,Kubernetes,Kubernetes,https://kubernetes.io/docs/tutorials/,Intermediate
+Linux Command Line,DevOps,Linux,Ubuntu,https://ubuntu.com/tutorials/command-line-for-beginners,Beginner
+Machine Learning Crash Course,AI Engineering,Machine Learning,Google,https://developers.google.com/machine-learning/crash-course,Intermediate
+Python Data Analysis,Data Science,Pandas,Kaggle,https://www.kaggle.com/learn/pandas,Beginner
+Data Visualization,Data Science,Data Visualization,Kaggle,https://www.kaggle.com/learn/data-visualization,Beginner
+Cybersecurity Fundamentals,Cybersecurity,Security,Microsoft Learn,https://learn.microsoft.com/en-us/training/,Beginner
+Web Security Academy,Cybersecurity,Web Security,PortSwigger,https://portswigger.net/web-security,Intermediate
+AI Fundamentals,AI Engineering,Artificial Intelligence,Microsoft Learn,https://learn.microsoft.com/en-us/training/paths/get-started-with-artificial-intelligence-on-azure/,Beginner
+Cloud Fundamentals,Cloud Computing,Cloud,Microsoft Learn,https://learn.microsoft.com/en-us/training/paths/describe-cloud-compute/,Beginner

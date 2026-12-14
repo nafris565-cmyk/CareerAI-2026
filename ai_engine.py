@@ -2,94 +2,153 @@ import os
 from dotenv import load_dotenv
 from google import genai
 
-# Load environment variables
 load_dotenv()
 
+API_KEY = os.getenv("GEMINI_API_KEY")
+MODEL_NAME = os.getenv("GEMINI_MODEL")
 
-def generate_ai_guidance(
-    education,
-    interests,
-    skills,
-    recommendations
-):
 
-    # Get API key from .env
-    api_key = os.getenv("GEMINI_API_KEY")
+def get_client():
+    """Create Gemini API client."""
 
-    # Get model name from .env
-    model = os.getenv(
-        "GEMINI_MODEL",
-        "gemini-3.8-flash"
-    )
-
-    # Check API key
-    if not api_key:
+    if not API_KEY:
         raise ValueError(
-            "Gemini API key is not configured."
+            "GEMINI_API_KEY is missing. Check your .env file."
         )
 
-    # Create Gemini client
-    client = genai.Client(api_key=api_key)
+    return genai.Client(api_key=API_KEY)
 
-    # Prepare career information
-    career_information = ""
 
-    for item in recommendations:
+def ask_gemini(prompt):
+    """Send a prompt to Gemini and return its response."""
 
-        career_information += (
-            f"\nCareer: {item['career']}"
-            f"\nField: {item['field']}"
-            f"\nMatching Score: {item['score']}%"
-            f"\nMatched Skills: {item['matched_skills']}"
-            f"\nMissing Skills: {item['missing_skills']}"
-            f"\nStudy Path: {item['study_path']}\n"
+    if not MODEL_NAME:
+        raise ValueError(
+            "GEMINI_MODEL is missing. Check your .env file."
         )
 
-    # Prepare AI prompt
+    try:
+        client = get_client()
+
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt
+        )
+
+        if not response.text:
+            return "AI returned an empty response."
+
+        return response.text.strip()
+
+    except Exception as error:
+        return f"Gemini API Error: {str(error)}"
+
+
+def generate_career_guidance(
+    student_name,
+    skills,
+    interests,
+    recommended_careers
+):
+    """Generate personalized educational career guidance."""
+
     prompt = f"""
-    You are CareerAI, an educational career
-    guidance assistant.
+You are a professional educational career guidance assistant.
 
-    Analyze this student profile.
+Student name: {student_name}
 
-    Education:
-    {education}
+Student skills:
+{", ".join(skills)}
 
-    Interests:
-    {interests}
+Student interests:
+{", ".join(interests)}
 
-    Current Skills:
-    {skills}
+Recommended careers:
+{recommended_careers}
 
-    Career Matching Results:
-    {career_information}
+Create a structured career guidance report with:
 
-    Provide the following sections:
+1. Student Profile Summary
+2. Strengths and Skills
+3. Recommended Career Paths
+4. Education Requirements
+5. Skills to Develop
+6. Learning Roadmap
+7. Suggested Projects
+8. Future Opportunities
+9. Final Guidance
 
-    1. Student Profile Analysis
-    2. Top Career Recommendations
-    3. Explanation of Each Career
-    4. Skills the Student Should Improve
-    5. Beginner-Friendly Learning Roadmap
-    6. Suggested Educational Subjects
-    7. Three Practical Beginner Projects
+Instructions:
+- Use clear and professional English.
+- Give realistic educational advice.
+- Do not guarantee employment or success.
+- Explain that career matching is only a guide.
+- Encourage students to explore different options.
+"""
 
-    Use clear and simple English.
+    return ask_gemini(prompt)
 
-    Important instructions:
-    - Be supportive and realistic.
-    - Do not guarantee employment.
-    - Do not treat matching scores as success probabilities.
-    - Do not invent qualifications or job statistics.
-    - Explain that career choices should also consider
-      personal interests and educational requirements.
-    """
 
-    # Send request to Gemini
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt
-    )
+def generate_skill_guidance(
+    career_name,
+    existing_skills,
+    missing_skills
+):
+    """Generate guidance for improving missing skills."""
 
-    # Return generated guidance
-    return response.text
+    prompt = f"""
+You are an educational AI skill development assistant.
+
+Target career: {career_name}
+
+Existing skills:
+{", ".join(existing_skills)}
+
+Skills to develop:
+{", ".join(missing_skills)}
+
+Create a practical learning plan containing:
+
+1. Current Skill Overview
+2. Important Skills to Develop
+3. Beginner Learning Steps
+4. Practice Activities
+5. Project Suggestions
+6. Progress Evaluation
+
+Keep the advice realistic and beginner-friendly.
+"""
+
+    return ask_gemini(prompt)
+
+
+def generate_chat_response(question, conversation_history=None):
+    """Generate an AI career assistant response."""
+
+    history = conversation_history or []
+
+    prompt = f"""
+You are CareerAI Assistant.
+
+Your role is to help students understand:
+- Careers
+- Education
+- Technology
+- Software Engineering
+- AI and Machine Learning
+- DevOps and MLOps
+- Professional skills
+- Learning pathways
+
+Conversation history:
+{history}
+
+Student question:
+{question}
+
+Answer clearly, accurately and professionally.
+If information is uncertain, say so.
+Do not promise guaranteed jobs or salaries.
+"""
+
+    return ask_gemini(prompt)

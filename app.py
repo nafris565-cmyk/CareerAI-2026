@@ -1,2012 +1,1405 @@
 import streamlit as st
 import pandas as pd
 
-from io import BytesIO
-from xml.sax.saxutils import escape
-
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import (
-    SimpleDocTemplate,
-    Paragraph,
-    Spacer
-)
-
 from career_engine import (
-    get_career_recommendations,
-    load_careers
+    calculate_career_match,
+    get_all_careers,
+    get_career_details
 )
+from ai_engine import (
+    generate_career_guidance,
+    generate_skill_guidance
+)
+from comparison_engine import compare_careers, get_best_match
+from skill_gap_engine import calculate_skill_gap, get_skill_recommendations
+from course_engine import recommend_courses
+from chatbot_engine import get_chatbot_response
+from progress_engine import (
+    initialize_database,
+    add_milestone,
+    update_milestone,
+    get_student_progress,
+    get_progress_summary,
+    log_activity,
+    get_activity_history
+)
+from admin_engine import (
+    verify_admin_password,
+    get_admin_statistics,
+    get_student_records
+)
+from pdf_engine import generate_career_pdf
 
-from ai_engine import generate_ai_guidance
 
-
-# =====================================================
-# PAGE CONFIGURATION
-# =====================================================
+# ==========================================================
+# 1. PAGE CONFIGURATION
+# ==========================================================
 
 st.set_page_config(
-    page_title="CareerAI | Career Intelligence",
+    page_title="CareerAI 3.0",
     page_icon="🎓",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 
-# =====================================================
-# CUSTOM CSS
-# =====================================================
+# ==========================================================
+# 2. PROFESSIONAL UI DESIGN
+# ==========================================================
 
 st.markdown("""
 <style>
 
-.main {
-    background-color: #0e1117;
+/* Main application */
+
+.stApp {
+    background-color: #0b1220;
+    color: #f1f5f9;
+}
+
+[data-testid="stHeader"] {
+    background-color: #0b1220;
+}
+
+[data-testid="stMain"] {
+    background-color: #0b1220;
 }
 
 .block-container {
     padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding-bottom: 2rem;
 }
+
+/* Main headings */
+
+h1, h2, h3, h4 {
+    color: #f8fafc !important;
+    font-weight: 750 !important;
+    font-style: italic;
+}
+
+p, li, label {
+    color: #dbeafe;
+}
+
+/* Sidebar */
 
 [data-testid="stSidebar"] {
-    background-color: #151b2b;
+    background: linear-gradient(
+        180deg,
+        #10243a 0%,
+        #0b1b30 100%
+    );
 }
 
+[data-testid="stSidebar"] * {
+    color: #f8fafc;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #cbd5e1;
+}
+
+/* Hero section */
+
 .hero {
-    padding: 30px;
-    border-radius: 15px;
-    background: linear-gradient(120deg, #172554, #312e81);
-    margin-bottom: 25px;
+    padding: 38px;
+    border-radius: 20px;
+    background: linear-gradient(
+        120deg,
+        #10243a,
+        #174b83,
+        #2563a6
+    );
+    border: 1px solid #3979b8;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
 }
 
 .hero h1 {
-    color: white;
-    font-size: 38px;
+    color: white !important;
+    font-size: 36px;
+    font-style: italic;
+}
+
+.hero h3 {
+    color: #dbeafe !important;
+    font-size: 21px;
 }
 
 .hero p {
-    color: #dbeafe;
-    font-size: 16px;
+    color: #e2e8f0;
+    font-size: 15px;
+    line-height: 1.8;
+    font-style: italic;
 }
 
-.metric-card {
-    background-color: #1e293b;
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid #334155;
+/* Feature cards */
+
+.feature-card {
+    background: linear-gradient(
+        145deg,
+        #172b45,
+        #102238
+    );
+    border: 1px solid #315578;
+    border-radius: 16px;
+    padding: 22px;
+    min-height: 145px;
+    margin-bottom: 16px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.20);
+    transition: 0.2s ease;
 }
+
+.feature-card:hover {
+    border-color: #60a5fa;
+    transform: translateY(-3px);
+}
+
+.feature-card h4 {
+    color: #93c5fd !important;
+    font-size: 17px;
+    font-style: italic;
+    margin-bottom: 12px;
+}
+
+.feature-card p {
+    color: #e2e8f0 !important;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Information cards */
+
+.metric-card {
+    background-color: #14263d;
+    border: 1px solid #315578;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+/* Section titles */
+
+.section-title {
+    color: #93c5fd;
+    font-size: 22px;
+    font-weight: bold;
+    font-style: italic;
+    margin-top: 20px;
+    margin-bottom: 15px;
+}
+
+/* Notes */
+
+.small-note {
+    color: #94a3b8 !important;
+    font-size: 13px;
+    font-style: italic;
+}
+
+/* Buttons */
+
+.stButton > button {
+    background: linear-gradient(
+        100deg,
+        #2563eb,
+        #1d4ed8
+    );
+    color: white !important;
+    border: 1px solid #60a5fa;
+    border-radius: 9px;
+    padding: 10px 20px;
+    font-weight: bold;
+}
+
+.stButton > button:hover {
+    background: #1e40af;
+    border-color: #93c5fd;
+}
+
+/* Input fields */
+
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox div[data-baseweb="select"],
+.stMultiSelect div[data-baseweb="select"] {
+    background-color: #172b45 !important;
+    color: white !important;
+    border-color: #456789 !important;
+}
+
+/* Dataframes */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #315578;
+    border-radius: 10px;
+}
+
+/* Expander */
+
+[data-testid="stExpander"] {
+    background-color: #14263d;
+    border: 1px solid #315578;
+    border-radius: 10px;
+}
+
+/* Progress bar */
+
+.stProgress > div > div {
+    background-color: #2563eb;
+}
+
+/* Footer */
 
 .footer {
     text-align: center;
+    padding: 20px;
     color: #94a3b8;
-    padding: 25px;
+}
+
+.footer h4 {
+    color: #93c5fd !important;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# =====================================================
-# SESSION STATE
-# =====================================================
+# ==========================================================
+# 3. SESSION STATE
+# ==========================================================
 
-defaults = {
-    "recommendations": None,
-    "guidance": None,
-    "education": "",
-    "interests": [],
-    "skills": [],
-    "selected_roadmap": None
+DEFAULT_STATE = {
+    "chat_history": [],
+    "career_results": [],
+    "student_name": "",
+    "student_skills": [],
+    "student_interests": [],
+    "ai_report": "",
+    "skill_gap_result": None,
+    "skill_gap_career": "",
+    "skill_gap_selected": [],
+    "skill_guidance": "",
+    "admin_authenticated": False,
+
+    # Analyzer widget values
+    "analyzer_student_name": "",
+    "analyzer_skills": [],
+    "analyzer_interests": []
 }
 
-for key, value in defaults.items():
-
+for key, default_value in DEFAULT_STATE.items():
     if key not in st.session_state:
-        st.session_state[key] = value
+        st.session_state[key] = default_value
 
 
-# =====================================================
-# CAREER ROADMAP DATABASE
-# =====================================================
+# ==========================================================
+# 4. DATABASE INITIALIZATION
+# ==========================================================
 
-ROADMAPS = {
-
-    "Technology": [
-        {
-            "phase": "Phase 1: Technical Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Computer fundamentals",
-                "Programming fundamentals",
-                "Problem solving",
-                "Git and GitHub basics"
-            ]
-        },
-        {
-            "phase": "Phase 2: Core Technical Skills",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Learn the main technologies for your career",
-                "Build small practical applications",
-                "Understand databases",
-                "Practice debugging"
-            ]
-        },
-        {
-            "phase": "Phase 3: Professional Development",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Advanced technical concepts",
-                "Software development practices",
-                "Security fundamentals",
-                "Team collaboration"
-            ]
-        },
-        {
-            "phase": "Phase 4: Projects and Portfolio",
-            "duration": "Ongoing",
-            "topics": [
-                "Build real-world projects",
-                "Publish projects on GitHub",
-                "Create a professional portfolio",
-                "Prepare for internships and interviews"
-            ]
-        }
-    ],
-
-    "Healthcare": [
-        {
-            "phase": "Phase 1: Science Foundations",
-            "duration": "School Level",
-            "topics": [
-                "Biology",
-                "Chemistry",
-                "Physics fundamentals",
-                "Scientific learning"
-            ]
-        },
-        {
-            "phase": "Phase 2: Academic Preparation",
-            "duration": "Pre-University",
-            "topics": [
-                "Study relevant science subjects",
-                "Develop communication skills",
-                "Understand human biology",
-                "Prepare for required entrance qualifications"
-            ]
-        },
-        {
-            "phase": "Phase 3: Professional Education",
-            "duration": "University / Professional Training",
-            "topics": [
-                "Complete an accredited healthcare qualification",
-                "Study relevant medical subjects",
-                "Complete supervised practical training",
-                "Follow professional ethical standards"
-            ]
-        },
-        {
-            "phase": "Phase 4: Career Development",
-            "duration": "After Qualification",
-            "topics": [
-                "Meet professional registration requirements",
-                "Gain supervised professional experience",
-                "Continue professional development",
-                "Explore specialist training where applicable"
-            ]
-        }
-    ],
-
-    "Law": [
-        {
-            "phase": "Phase 1: Academic Foundations",
-            "duration": "School Level",
-            "topics": [
-                "Language and communication",
-                "History and social studies",
-                "Critical thinking",
-                "Reading and writing"
-            ]
-        },
-        {
-            "phase": "Phase 2: Legal Education Preparation",
-            "duration": "Pre-University",
-            "topics": [
-                "Develop analytical thinking",
-                "Improve public speaking",
-                "Practice research and writing",
-                "Understand society and government"
-            ]
-        },
-        {
-            "phase": "Phase 3: Legal Education",
-            "duration": "University / Professional Training",
-            "topics": [
-                "Study an accredited legal qualification",
-                "Learn legal research methods",
-                "Understand legal systems",
-                "Complete required professional training"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Development",
-            "duration": "After Qualification",
-            "topics": [
-                "Meet jurisdiction-specific admission requirements",
-                "Develop legal research skills",
-                "Gain supervised experience",
-                "Maintain professional ethics"
-            ]
-        }
-    ],
-
-    "Business": [
-        {
-            "phase": "Phase 1: Business Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Introduction to business",
-                "Basic accounting",
-                "Communication skills",
-                "Business mathematics"
-            ]
-        },
-        {
-            "phase": "Phase 2: Business Skills",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Marketing fundamentals",
-                "Financial literacy",
-                "Leadership",
-                "Customer understanding"
-            ]
-        },
-        {
-            "phase": "Phase 3: Practical Business Learning",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Business planning",
-                "Market research",
-                "Business analysis",
-                "Digital business tools"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Development",
-            "duration": "Ongoing",
-            "topics": [
-                "Complete practical business projects",
-                "Develop a portfolio",
-                "Improve decision-making",
-                "Explore internships and business opportunities"
-            ]
-        }
-    ],
-
-    "Education": [
-        {
-            "phase": "Phase 1: Subject Foundations",
-            "duration": "School Level",
-            "topics": [
-                "Develop strong subject knowledge",
-                "Improve communication",
-                "Practice writing and speaking",
-                "Develop critical thinking"
-            ]
-        },
-        {
-            "phase": "Phase 2: Teaching Preparation",
-            "duration": "Pre-University",
-            "topics": [
-                "Understand learning methods",
-                "Practice explaining concepts",
-                "Develop presentation skills",
-                "Learn educational technology"
-            ]
-        },
-        {
-            "phase": "Phase 3: Professional Education",
-            "duration": "University / Training",
-            "topics": [
-                "Complete a relevant teaching qualification",
-                "Study educational psychology",
-                "Learn lesson planning",
-                "Complete supervised teaching practice"
-            ]
-        },
-        {
-            "phase": "Phase 4: Teaching Development",
-            "duration": "Ongoing",
-            "topics": [
-                "Develop classroom management",
-                "Create educational materials",
-                "Use digital learning tools",
-                "Continue professional development"
-            ]
-        }
-    ],
-
-    "Engineering": [
-        {
-            "phase": "Phase 1: Mathematics and Science",
-            "duration": "School Level",
-            "topics": [
-                "Mathematics",
-                "Physics",
-                "Chemistry where relevant",
-                "Problem solving"
-            ]
-        },
-        {
-            "phase": "Phase 2: Engineering Foundations",
-            "duration": "Pre-University",
-            "topics": [
-                "Study relevant mathematics",
-                "Understand engineering principles",
-                "Develop technical drawing skills",
-                "Practice analytical thinking"
-            ]
-        },
-        {
-            "phase": "Phase 3: Engineering Education",
-            "duration": "University",
-            "topics": [
-                "Complete an accredited engineering degree",
-                "Study specialist engineering subjects",
-                "Complete laboratory work",
-                "Participate in practical projects"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Experience",
-            "duration": "Ongoing",
-            "topics": [
-                "Complete required industry training",
-                "Build engineering project experience",
-                "Understand safety standards",
-                "Explore professional registration"
-            ]
-        }
-    ],
-
-    "Creative": [
-        {
-            "phase": "Phase 1: Creative Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Understand design principles",
-                "Develop creativity",
-                "Study visual communication",
-                "Practice observation"
-            ]
-        },
-        {
-            "phase": "Phase 2: Digital Skills",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Learn relevant design software",
-                "Understand colour and typography",
-                "Practice creative techniques",
-                "Study professional design examples"
-            ]
-        },
-        {
-            "phase": "Phase 3: Portfolio Development",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Create original design projects",
-                "Practice client-focused design",
-                "Learn feedback and revision",
-                "Build a portfolio"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Growth",
-            "duration": "Ongoing",
-            "topics": [
-                "Develop a professional portfolio",
-                "Explore internships",
-                "Learn industry tools",
-                "Improve creative communication"
-            ]
-        }
-    ],
-
-    "Science": [
-        {
-            "phase": "Phase 1: Science Foundations",
-            "duration": "School Level",
-            "topics": [
-                "Mathematics",
-                "Biology",
-                "Chemistry",
-                "Physics"
-            ]
-        },
-        {
-            "phase": "Phase 2: Scientific Methods",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Scientific observation",
-                "Research methods",
-                "Experimental thinking",
-                "Data interpretation"
-            ]
-        },
-        {
-            "phase": "Phase 3: Advanced Study",
-            "duration": "University",
-            "topics": [
-                "Study a relevant science degree",
-                "Develop laboratory skills",
-                "Learn statistics",
-                "Practice scientific research"
-            ]
-        },
-        {
-            "phase": "Phase 4: Research Development",
-            "duration": "Ongoing",
-            "topics": [
-                "Complete research projects",
-                "Analyze scientific findings",
-                "Develop academic writing",
-                "Explore postgraduate opportunities"
-            ]
-        }
-    ],
-
-    "Agriculture": [
-        {
-            "phase": "Phase 1: Agricultural Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Plant biology",
-                "Soil science",
-                "Environmental science",
-                "Agricultural basics"
-            ]
-        },
-        {
-            "phase": "Phase 2: Agricultural Technology",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Modern farming methods",
-                "Crop management",
-                "Agricultural data",
-                "Sustainable agriculture"
-            ]
-        },
-        {
-            "phase": "Phase 3: Professional Learning",
-            "duration": "University / Training",
-            "topics": [
-                "Study agricultural science",
-                "Learn agricultural technology",
-                "Complete field research",
-                "Understand environmental management"
-            ]
-        },
-        {
-            "phase": "Phase 4: Practical Development",
-            "duration": "Ongoing",
-            "topics": [
-                "Participate in agricultural projects",
-                "Explore smart farming",
-                "Study sustainable production",
-                "Build practical experience"
-            ]
-        }
-    ],
-
-    "Media": [
-        {
-            "phase": "Phase 1: Communication Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Writing and communication",
-                "Media literacy",
-                "Research methods",
-                "Storytelling"
-            ]
-        },
-        {
-            "phase": "Phase 2: Media Skills",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Digital media tools",
-                "Content planning",
-                "Video and audio basics",
-                "Audience understanding"
-            ]
-        },
-        {
-            "phase": "Phase 3: Portfolio Development",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Create original media projects",
-                "Practice editing",
-                "Develop research skills",
-                "Build a media portfolio"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Growth",
-            "duration": "Ongoing",
-            "topics": [
-                "Explore media opportunities",
-                "Develop professional communication",
-                "Understand media ethics",
-                "Continue learning"
-            ]
-        }
-    ],
-
-    "Architecture": [
-        {
-            "phase": "Phase 1: Design Foundations",
-            "duration": "School Level",
-            "topics": [
-                "Mathematics",
-                "Art and design",
-                "Spatial thinking",
-                "Creative problem solving"
-            ]
-        },
-        {
-            "phase": "Phase 2: Technical Preparation",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Technical drawing",
-                "Building concepts",
-                "Design principles",
-                "Computer-aided design basics"
-            ]
-        },
-        {
-            "phase": "Phase 3: Professional Education",
-            "duration": "University / Professional Training",
-            "topics": [
-                "Complete a recognized architecture qualification",
-                "Learn architectural design",
-                "Study building technology",
-                "Complete design projects"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Development",
-            "duration": "Ongoing",
-            "topics": [
-                "Build an architecture portfolio",
-                "Gain supervised practical experience",
-                "Understand building regulations",
-                "Meet professional registration requirements"
-            ]
-        }
-    ],
-
-    "Aviation": [
-        {
-            "phase": "Phase 1: Academic Foundations",
-            "duration": "School Level",
-            "topics": [
-                "Mathematics",
-                "Physics",
-                "English communication",
-                "Problem solving"
-            ]
-        },
-        {
-            "phase": "Phase 2: Aviation Preparation",
-            "duration": "Pre-Training",
-            "topics": [
-                "Understand aviation fundamentals",
-                "Study navigation concepts",
-                "Learn aviation terminology",
-                "Research approved training routes"
-            ]
-        },
-        {
-            "phase": "Phase 3: Approved Professional Training",
-            "duration": "As required by the authority",
-            "topics": [
-                "Meet aviation medical requirements",
-                "Complete approved flight training",
-                "Pass required examinations",
-                "Obtain the appropriate licence"
-            ]
-        },
-        {
-            "phase": "Phase 4: Career Development",
-            "duration": "Ongoing",
-            "topics": [
-                "Build flight experience",
-                "Maintain licence requirements",
-                "Complete recurrent training",
-                "Follow aviation safety standards"
-            ]
-        }
-    ],
-
-    "Hospitality": [
-        {
-            "phase": "Phase 1: Service Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Communication skills",
-                "Customer service",
-                "Teamwork",
-                "Professional behaviour"
-            ]
-        },
-        {
-            "phase": "Phase 2: Hospitality Skills",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Hospitality operations",
-                "Service management",
-                "Business fundamentals",
-                "Problem solving"
-            ]
-        },
-        {
-            "phase": "Phase 3: Professional Training",
-            "duration": "Training / Education",
-            "topics": [
-                "Complete relevant hospitality education",
-                "Gain practical experience",
-                "Learn management systems",
-                "Understand service standards"
-            ]
-        },
-        {
-            "phase": "Phase 4: Career Growth",
-            "duration": "Ongoing",
-            "topics": [
-                "Develop leadership skills",
-                "Gain industry experience",
-                "Explore management opportunities",
-                "Continue professional development"
-            ]
-        }
-    ]
-}
+try:
+    initialize_database()
+except Exception as error:
+    st.error(f"Database initialization failed: {error}")
 
 
-# =====================================================
-# CAREER-SPECIFIC ROADMAP OVERRIDES
-# =====================================================
+# ==========================================================
+# 5. HELPER FUNCTIONS
+# ==========================================================
 
-SPECIAL_ROADMAPS = {
-
-    "devops": [
-        {
-            "phase": "Phase 1: Linux and Networking",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Linux command line",
-                "File permissions and processes",
-                "Networking fundamentals",
-                "Bash scripting"
-            ]
-        },
-        {
-            "phase": "Phase 2: Development Tools",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Git and GitHub",
-                "Python fundamentals",
-                "CI/CD concepts",
-                "Docker fundamentals"
-            ]
-        },
-        {
-            "phase": "Phase 3: Cloud and Automation",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Cloud computing fundamentals",
-                "Infrastructure as Code concepts",
-                "Container orchestration concepts",
-                "Monitoring and logging"
-            ]
-        },
-        {
-            "phase": "Phase 4: DevOps Projects",
-            "duration": "Ongoing",
-            "topics": [
-                "Build a CI/CD pipeline",
-                "Deploy a sample application",
-                "Create a Docker project",
-                "Document projects on GitHub"
-            ]
-        }
-    ],
-
-    "mlops": [
-        {
-            "phase": "Phase 1: Python and Data",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Python programming",
-                "Statistics and mathematics",
-                "Pandas and NumPy",
-                "Git and GitHub"
-            ]
-        },
-        {
-            "phase": "Phase 2: Machine Learning",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Machine learning fundamentals",
-                "Model training and evaluation",
-                "Data preparation",
-                "Experiment tracking concepts"
-            ]
-        },
-        {
-            "phase": "Phase 3: MLOps Tools",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Linux and Docker",
-                "Model deployment",
-                "CI/CD for machine learning",
-                "Model monitoring concepts"
-            ]
-        },
-        {
-            "phase": "Phase 4: MLOps Projects",
-            "duration": "Ongoing",
-            "topics": [
-                "Build a machine learning pipeline",
-                "Deploy a trained model",
-                "Track experiments",
-                "Document your project"
-            ]
-        }
-    ],
-
-    "cybersecurity": [
-        {
-            "phase": "Phase 1: Security Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Computer fundamentals",
-                "Networking basics",
-                "Linux fundamentals",
-                "Security principles"
-            ]
-        },
-        {
-            "phase": "Phase 2: Security Knowledge",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Authentication and access control",
-                "Cryptography fundamentals",
-                "System security",
-                "Security awareness"
-            ]
-        },
-        {
-            "phase": "Phase 3: Defensive Security",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Log analysis",
-                "Incident response concepts",
-                "Security monitoring",
-                "Risk management"
-            ]
-        },
-        {
-            "phase": "Phase 4: Safe Practical Learning",
-            "duration": "Ongoing",
-            "topics": [
-                "Use legal cybersecurity learning labs",
-                "Practice defensive security exercises",
-                "Study security case studies",
-                "Build a security learning portfolio"
-            ]
-        }
-    ],
-
-    "data scientist": [
-        {
-            "phase": "Phase 1: Data Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Python",
-                "Statistics",
-                "Probability",
-                "Data analysis"
-            ]
-        },
-        {
-            "phase": "Phase 2: Data Tools",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "NumPy and Pandas",
-                "SQL",
-                "Data visualization",
-                "Data cleaning"
-            ]
-        },
-        {
-            "phase": "Phase 3: Machine Learning",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Supervised learning",
-                "Unsupervised learning",
-                "Model evaluation",
-                "Feature engineering"
-            ]
-        },
-        {
-            "phase": "Phase 4: Data Projects",
-            "duration": "Ongoing",
-            "topics": [
-                "Complete data analysis projects",
-                "Build predictive models",
-                "Present findings",
-                "Create a portfolio"
-            ]
-        }
-    ],
-
-    "software engineer": [
-        {
-            "phase": "Phase 1: Programming Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Python or Java fundamentals",
-                "Variables and functions",
-                "Loops and conditions",
-                "Problem solving"
-            ]
-        },
-        {
-            "phase": "Phase 2: Software Development",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Object-oriented programming",
-                "Data structures and algorithms",
-                "Git and GitHub",
-                "Database fundamentals"
-            ]
-        },
-        {
-            "phase": "Phase 3: Application Development",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Web or application development",
-                "Software testing",
-                "API fundamentals",
-                "Debugging"
-            ]
-        },
-        {
-            "phase": "Phase 4: Portfolio",
-            "duration": "Ongoing",
-            "topics": [
-                "Build complete applications",
-                "Write clean code",
-                "Publish projects",
-                "Prepare for technical interviews"
-            ]
-        }
-    ],
-
-    "doctor": [
-        {
-            "phase": "Phase 1: Science Preparation",
-            "duration": "School Level",
-            "topics": [
-                "Biology",
-                "Chemistry",
-                "Physics",
-                "English and communication"
-            ]
-        },
-        {
-            "phase": "Phase 2: Medical Education Entry",
-            "duration": "Pre-University",
-            "topics": [
-                "Meet the relevant university entry requirements",
-                "Develop scientific knowledge",
-                "Build study skills",
-                "Research recognized medical programmes"
-            ]
-        },
-        {
-            "phase": "Phase 3: Medical Training",
-            "duration": "University and Clinical Training",
-            "topics": [
-                "Complete a recognized medical degree",
-                "Study clinical subjects",
-                "Complete supervised clinical training",
-                "Meet local registration requirements"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Development",
-            "duration": "After Qualification",
-            "topics": [
-                "Complete required internship or supervised practice",
-                "Maintain professional registration",
-                "Continue medical education",
-                "Explore specialist training"
-            ]
-        }
-    ],
-
-    "lawyer": [
-        {
-            "phase": "Phase 1: Academic Preparation",
-            "duration": "School Level",
-            "topics": [
-                "Language skills",
-                "History and social studies",
-                "Critical thinking",
-                "Public speaking"
-            ]
-        },
-        {
-            "phase": "Phase 2: Legal Studies Preparation",
-            "duration": "Pre-University",
-            "topics": [
-                "Improve reading and writing",
-                "Practice research",
-                "Develop logical reasoning",
-                "Understand government and society"
-            ]
-        },
-        {
-            "phase": "Phase 3: Legal Qualification",
-            "duration": "University / Professional Training",
-            "topics": [
-                "Complete recognized legal education",
-                "Study legal systems",
-                "Complete required professional training",
-                "Meet local admission requirements"
-            ]
-        },
-        {
-            "phase": "Phase 4: Professional Development",
-            "duration": "Ongoing",
-            "topics": [
-                "Develop legal research skills",
-                "Gain supervised experience",
-                "Build professional communication",
-                "Follow legal ethics"
-            ]
-        }
-    ],
-
-    "teacher": [
-        {
-            "phase": "Phase 1: Subject Knowledge",
-            "duration": "School Level",
-            "topics": [
-                "Build strong knowledge in your chosen subject",
-                "Improve communication",
-                "Practice explaining concepts",
-                "Develop presentation skills"
-            ]
-        },
-        {
-            "phase": "Phase 2: Teaching Preparation",
-            "duration": "Pre-University",
-            "topics": [
-                "Understand learning methods",
-                "Practice lesson planning",
-                "Develop classroom communication",
-                "Learn educational technology"
-            ]
-        },
-        {
-            "phase": "Phase 3: Teaching Qualification",
-            "duration": "Professional Training",
-            "topics": [
-                "Complete a recognized teaching qualification",
-                "Study educational psychology",
-                "Complete teaching practice",
-                "Learn assessment methods"
-            ]
-        },
-        {
-            "phase": "Phase 4: Teaching Career",
-            "duration": "Ongoing",
-            "topics": [
-                "Develop classroom management",
-                "Create learning resources",
-                "Use digital education tools",
-                "Continue professional learning"
-            ]
-        }
-    ],
-
-    "entrepreneur": [
-        {
-            "phase": "Phase 1: Business Foundations",
-            "duration": "Weeks 1–4",
-            "topics": [
-                "Business fundamentals",
-                "Communication",
-                "Problem identification",
-                "Financial literacy"
-            ]
-        },
-        {
-            "phase": "Phase 2: Business Planning",
-            "duration": "Weeks 5–8",
-            "topics": [
-                "Market research",
-                "Customer needs",
-                "Business model development",
-                "Basic budgeting"
-            ]
-        },
-        {
-            "phase": "Phase 3: Business Development",
-            "duration": "Weeks 9–12",
-            "topics": [
-                "Marketing strategy",
-                "Product or service planning",
-                "Digital business tools",
-                "Business risk awareness"
-            ]
-        },
-        {
-            "phase": "Phase 4: Practical Experience",
-            "duration": "Ongoing",
-            "topics": [
-                "Develop a business plan",
-                "Test ideas responsibly",
-                "Learn from feedback",
-                "Improve business skills"
-            ]
-        }
-    ]
-}
+def show_error(error):
+    st.error(str(error))
 
 
-# =====================================================
-# ROADMAP SELECTION FUNCTION
-# =====================================================
+def get_skill_options():
 
-def get_roadmap_for_career(career, field):
+    careers = get_all_careers()
+    skills = set()
 
-    career_name = str(career).lower()
-    field_name = str(field).strip()
+    for value in careers["skills"]:
 
-    if "mlops" in career_name:
-        return SPECIAL_ROADMAPS["mlops"]
+        for skill in str(value).split("|"):
 
-    if "devops" in career_name:
-        return SPECIAL_ROADMAPS["devops"]
+            skill = skill.strip()
 
-    if "cybersecurity" in career_name:
-        return SPECIAL_ROADMAPS["cybersecurity"]
+            if skill:
+                skills.add(skill)
 
-    if "data scientist" in career_name:
-        return SPECIAL_ROADMAPS["data scientist"]
-
-    if "software engineer" in career_name:
-        return SPECIAL_ROADMAPS["software engineer"]
-
-    if "doctor" in career_name or "surgeon" in career_name:
-        return SPECIAL_ROADMAPS["doctor"]
-
-    if "lawyer" in career_name:
-        return SPECIAL_ROADMAPS["lawyer"]
-
-    if "teacher" in career_name:
-        return SPECIAL_ROADMAPS["teacher"]
-
-    if "entrepreneur" in career_name:
-        return SPECIAL_ROADMAPS["entrepreneur"]
-
-    if field_name in ROADMAPS:
-        return ROADMAPS[field_name]
-
-    return ROADMAPS["Technology"]
+    return sorted(skills)
 
 
-# =====================================================
-# PDF REPORT GENERATOR
-# =====================================================
+def get_interest_options():
 
-def create_career_pdf():
+    careers = get_all_careers()
+    interests = set()
 
-    buffer = BytesIO()
+    for value in careers["interests"]:
 
-    document = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=40,
-        leftMargin=40,
-        topMargin=40,
-        bottomMargin=40
+        for interest in str(value).split("|"):
+
+            interest = interest.strip()
+
+            if interest:
+                interests.add(interest)
+
+    return sorted(interests)
+
+
+def get_selected_career_results():
+    return st.session_state.career_results
+
+
+def get_career_list():
+
+    careers = get_all_careers()
+
+    return careers["career"].tolist()
+
+
+def section_heading(title):
+    st.markdown(
+        f'<div class="section-title">{title}</div>',
+        unsafe_allow_html=True
     )
 
-    styles = getSampleStyleSheet()
-    story = []
 
-    def add_text(text, style="BodyText"):
+# ==========================================================
+# 6. SIDEBAR NAVIGATION
+# ==========================================================
 
-        safe_text = escape(str(text))
-        safe_text = safe_text.replace("\n", "<br/>")
+with st.sidebar:
 
-        story.append(
-            Paragraph(safe_text, styles[style])
-        )
+    st.title("🎓 CareerAI")
 
-        story.append(Spacer(1, 8))
+    st.caption("AI-Powered Career Intelligence")
 
-    story.append(
-        Paragraph(
-            "CareerAI - Personalized Career Report",
-            styles["Title"]
-        )
+    st.divider()
+
+    page = st.radio(
+        "Navigation",
+        [
+            "Home",
+            "Career Analyzer",
+            "Career Dashboard",
+            "Career Explorer",
+            "Career Comparison",
+            "Skill Gap Analyzer",
+            "AI Career Guidance",
+            "Learning Roadmap",
+            "Course Recommendations",
+            "AI Career Chatbot",
+            "Student Progress Tracker",
+            "Admin Dashboard"
+        ]
     )
 
-    story.append(Spacer(1, 20))
+    st.divider()
 
-    add_text("Student Profile", "Heading2")
-
-    add_text(
-        "Education: " +
-        str(st.session_state["education"])
-    )
-
-    add_text(
-        "Interests: " +
-        ", ".join(st.session_state["interests"])
-    )
-
-    add_text(
-        "Skills: " +
-        ", ".join(st.session_state["skills"])
-    )
-
-    story.append(Spacer(1, 12))
-
-    add_text("Career Recommendations", "Heading2")
-
-    recommendations = (
-        st.session_state["recommendations"] or []
-    )
-
-    for index, career in enumerate(
-        recommendations,
-        start=1
-    ):
-
-        add_text(
-            f'{index}. {career["career"]} '
-            f'- {career["score"]}% Match',
-            "Heading3"
-        )
-
-        add_text(career["description"])
-
-        add_text("Field: " + career["field"])
-
-        add_text("Study Path: " + career["study_path"])
-
-        add_text(
-            "Matched Skills: " +
-            ", ".join(career["matched_skills"])
-        )
-
-        add_text(
-            "Missing Skills: " +
-            ", ".join(career["missing_skills"])
-        )
-
-    guidance = st.session_state["guidance"]
-
-    if guidance:
-
-        story.append(Spacer(1, 12))
-
-        add_text("AI Career Guidance", "Heading2")
-
-        for line in str(guidance).splitlines():
-
-            if line.strip():
-                add_text(line)
-
-    story.append(Spacer(1, 20))
-
-    add_text("Generated by CareerAI | 2026")
-
-    document.build(story)
-
-    buffer.seek(0)
-
-    return buffer.getvalue()
+    st.caption("CareerAI 3.0")
+    st.caption("Educational Career Guidance Platform")
 
 
-# =====================================================
-# SIDEBAR NAVIGATION
-# =====================================================
-
-st.sidebar.title("🎓 CareerAI")
-
-st.sidebar.caption(
-    "AI-Powered Career Intelligence Platform"
-)
-
-st.sidebar.divider()
-
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Home",
-        "Career Analyzer",
-        "Career Dashboard",
-        "Career Explorer",
-        "AI Career Guidance",
-        "Learning Roadmap"
-    ]
-)
-
-st.sidebar.divider()
-
-st.sidebar.info(
-    "Explore careers, discover your strengths "
-    "and plan your future."
-)
-
-st.sidebar.caption(
-    "CareerAI | Version 2.0"
-)
-
-
-# =====================================================
-# HOME PAGE
-# =====================================================
+# ==========================================================
+# 7. HOME PAGE
+# ==========================================================
 
 if page == "Home":
 
-    st.markdown("""
-    <div class="hero">
-        <h1>Welcome to CareerAI 🎓</h1>
-        <p>
-        Explore career opportunities, analyze your skills,
-        discover personalized learning pathways and plan
-        your professional future with AI-powered guidance.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.title("Welcome to CareerAI 3.0")
 
-    st.header("Your Career Journey Starts Here")
+    section_heading("🚀 Platform Features")
 
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-
-        st.markdown(
-            '<div class="metric-card">'
-            '<h3>🎯 Career Analysis</h3>'
-            '<p>Discover careers matching your profile.</p>'
-            '</div>',
-            unsafe_allow_html=True
+    features = [
+        (
+            "🎯 Career Analyzer",
+            "Explore potential career matches using your skills and interests."
+        ),
+        (
+            "📊 Career Dashboard",
+            "Understand your career matching results and analysis."
+        ),
+        (
+            "⚖️ Career Comparison",
+            "Compare multiple career opportunities."
+        ),
+        (
+            "🧠 Skill Gap Analyzer",
+            "Identify the skills you may need to develop."
+        ),
+        (
+            "🤖 AI Career Guidance",
+            "Generate personalized educational career guidance."
+        ),
+        (
+            "🗺️ Learning Roadmap",
+            "Explore a structured learning journey for your target career."
+        ),
+        (
+            "📚 Course Recommendations",
+            "Discover learning resources for your chosen career."
+        ),
+        (
+            "💬 AI Career Chatbot",
+            "Ask questions about careers, education and technology."
+        ),
+        (
+            "📈 Progress Tracker",
+            "Record and monitor your learning milestones."
         )
+    ]
 
-    with col2:
+    columns = st.columns(3)
 
-        st.markdown(
-            '<div class="metric-card">'
-            '<h3>🤖 AI Guidance</h3>'
-            '<p>Get personalized career guidance.</p>'
-            '</div>',
-            unsafe_allow_html=True
-        )
+    for index, (title, description) in enumerate(features):
 
-    with col3:
+        with columns[index % 3]:
 
-        st.markdown(
-            '<div class="metric-card">'
-            '<h3>📚 Learning Roadmap</h3>'
-            '<p>Explore career-specific learning paths.</p>'
-            '</div>',
-            unsafe_allow_html=True
-        )
+            st.markdown(
+                f"""
+                <div class="feature-card">
+                    <h4>{title}</h4>
+                    <p>{description}</p>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
 
-    st.divider()
-
-    st.subheader("Explore Career Fields")
-
-    try:
-
-        career_data = load_careers()
-
-        field_count = career_data["field"].nunique()
-
-        career_count = len(career_data)
-
-        col1, col2 = st.columns(2)
-
-        col1.metric(
-            "Available Careers",
-            career_count
-        )
-
-        col2.metric(
-            "Career Fields",
-            field_count
-        )
-
-    except Exception as error:
-
-        st.error("Unable to load career database.")
-        st.caption(str(error))
-
-    st.divider()
-
-    st.subheader("Project Overview")
-
-    st.write(
-        "CareerAI is an AI-powered educational career "
-        "intelligence platform designed to help students "
-        "explore different career paths based on their "
-        "education, interests and skills."
+    st.info(
+        "CareerAI provides educational guidance. "
+        "Career matching scores are estimates, not guarantees."
     )
 
-    if st.session_state["recommendations"] is not None:
 
-        st.success(
-            "Your career analysis is available. "
-            "Open Career Dashboard to view your results."
-        )
-
-    else:
-
-        st.info(
-            "Start by opening Career Analyzer "
-            "from the sidebar."
-        )
-
-
-# =====================================================
-# CAREER ANALYZER
-# =====================================================
+# ==========================================================
+# 8. CAREER ANALYZER
+# ==========================================================
 
 elif page == "Career Analyzer":
 
-    st.title("🎯 Career Analyzer")
+    st.title("🎯 AI Career Analyzer")
 
     st.write(
-        "Enter your educational profile, interests "
-        "and current skills to discover suitable careers."
+        "Enter your personal information, skills and interests "
+        "to explore potential career matches."
     )
 
-    st.divider()
+    try:
 
-    education_options = [
-        "Ordinary Level",
-        "Advanced Level",
-        "Diploma",
-        "Undergraduate",
-        "Graduate"
-    ]
+        skill_options = get_skill_options()
+        interest_options = get_interest_options()
 
-    default_education = st.session_state["education"]
+        # Keep saved student values available when returning
+        # to the Career Analyzer.
 
-    education_index = (
-        education_options.index(default_education)
-        if default_education in education_options
-        else 0
-    )
+        if (
+            not st.session_state.analyzer_skills
+            and st.session_state.student_skills
+        ):
+            st.session_state.analyzer_skills = [
+                skill for skill in st.session_state.student_skills
+                if skill in skill_options
+            ]
 
-    education = st.selectbox(
-        "Education Level",
-        education_options,
-        index=education_index
-    )
+        if (
+            not st.session_state.analyzer_interests
+            and st.session_state.student_interests
+        ):
+            st.session_state.analyzer_interests = [
+                interest for interest in st.session_state.student_interests
+                if interest in interest_options
+            ]
 
-    interest_options = [
-        "Technology",
-        "Mathematics",
-        "Science",
-        "Business",
-        "Healthcare",
-        "Education",
-        "Creative Design",
-        "Engineering",
-        "Agriculture"
-    ]
+        student_name = st.text_input(
+            "Student Name",
+            key="analyzer_student_name"
+        )
 
-    interests = st.multiselect(
-        "Your Interests",
-        interest_options,
-        default=[
-            item for item in st.session_state["interests"]
-            if item in interest_options
-        ]
-    )
+        section_heading("🧩 Select Your Skills")
 
-    all_skills = [
-        "Python",
-        "Java",
-        "Kotlin",
-        "Programming",
-        "HTML",
-        "CSS",
-        "JavaScript",
-        "Mathematics",
-        "Machine Learning",
-        "Deep Learning",
-        "Data Analysis",
-        "Linux",
-        "Cloud",
-        "Git",
-        "Docker",
-        "Networking",
-        "Security",
-        "SQL",
-        "Database Management",
-        "Communication",
-        "Problem Solving",
-        "Creativity",
-        "Design",
-        "Statistics",
-        "Biology",
-        "Chemistry",
-        "Physics",
-        "Science",
-        "Leadership",
-        "Accounting",
-        "Business Management",
-        "Research",
-        "Critical Thinking",
-        "Writing",
-        "Languages",
-        "Marketing",
-        "Photography",
-        "Teamwork",
-        "Customer Service",
-        "Agriculture"
-    ]
+        selected_skills = st.multiselect(
+            "Choose the skills you currently have",
+            options=skill_options,
+            key="analyzer_skills",
+            placeholder="Select your skills..."
+        )
 
-    skills = st.multiselect(
-        "Your Current Skills",
-        all_skills,
-        default=[
-            item for item in st.session_state["skills"]
-            if item in all_skills
-        ]
-    )
+        section_heading("❤️ Select Your Interests")
 
-    st.caption(
-        "Select the skills you currently know. "
-        "You can select multiple skills."
-    )
+        selected_interests = st.multiselect(
+            "Choose the subjects and activities you enjoy",
+            options=interest_options,
+            key="analyzer_interests",
+            placeholder="Select your interests..."
+        )
 
-    if st.button(
-        "Analyze My Career",
-        type="primary",
-        use_container_width=True
-    ):
+        st.caption(
+            "You can select multiple skills and interests."
+        )
 
-        if not skills and not interests:
+        if st.button(
+            "🚀 Analyze My Career",
+            type="primary"
+        ):
 
-            st.warning(
-                "Please select at least one skill or interest."
+            if not student_name.strip():
+
+                st.warning("Please enter your name.")
+
+            elif not selected_skills and not selected_interests:
+
+                st.warning(
+                    "Please select at least one skill or interest."
+                )
+
+            else:
+
+                try:
+
+                    results = calculate_career_match(
+                        selected_skills,
+                        selected_interests
+                    )
+
+                    # Save student information
+                    st.session_state.student_name = student_name.strip()
+
+                    st.session_state.student_skills = list(
+                        selected_skills
+                    )
+
+                    st.session_state.student_interests = list(
+                        selected_interests
+                    )
+
+                    st.session_state.career_results = results
+
+                    st.session_state.ai_report = ""
+
+                    log_activity(
+                        student_name.strip(),
+                        "Completed Career Analysis"
+                    )
+
+                    st.success(
+                        "Career analysis completed successfully!"
+                    )
+
+                except Exception as error:
+                    show_error(error)
+
+        results = get_selected_career_results()
+
+        if results:
+
+            section_heading("🏆 Your Career Recommendations")
+
+            result_df = pd.DataFrame(results)
+
+            display_df = result_df[
+                [
+                    "career",
+                    "field",
+                    "match_score",
+                    "skill_score",
+                    "interest_score"
+                ]
+            ].copy()
+
+            display_df.columns = [
+                "Career",
+                "Field",
+                "Overall Match (%)",
+                "Skill Match (%)",
+                "Interest Match (%)"
+            ]
+
+            st.dataframe(
+                display_df,
+                use_container_width=True,
+                hide_index=True
             )
 
-        else:
+            best = results[0]
 
-            try:
+            st.success(
+                f"Top career match: {best['career']} "
+                f"({best['match_score']}%)"
+            )
 
-                with st.spinner(
-                    "Analyzing your career profile..."
-                ):
-
-                    recommendations = get_career_recommendations(
-                        skills=skills,
-                        interests=interests,
-                        education=education
-                    )
-
-                    st.session_state["recommendations"] = (
-                        recommendations
-                    )
-
-                    st.session_state["education"] = education
-
-                    st.session_state["interests"] = interests
-
-                    st.session_state["skills"] = skills
-
-                    st.session_state["guidance"] = None
-
-                    st.session_state["selected_roadmap"] = None
-
-                st.success(
-                    "Career analysis completed successfully!"
-                )
-
-                st.info(
-                    "Open Career Dashboard to view your recommendations."
-                )
-
-            except Exception as error:
-
-                st.error(
-                    "Unable to analyze your career profile."
-                )
-
-                st.exception(error)
+    except Exception as error:
+        show_error(error)
 
 
-# =====================================================
-# CAREER DASHBOARD
-# =====================================================
+# ==========================================================
+# 9. CAREER DASHBOARD
+# ==========================================================
 
 elif page == "Career Dashboard":
 
     st.title("📊 Career Dashboard")
 
-    recommendations = st.session_state["recommendations"]
+    results = get_selected_career_results()
 
-    if not recommendations:
+    if not results:
 
         st.info(
-            "Please complete Career Analyzer first."
+            "Complete Career Analyzer first to view your dashboard."
         )
 
     else:
 
-        best_career = recommendations[0]
+        best = results[0]
 
         col1, col2, col3 = st.columns(3)
 
-        with col1:
+        col1.metric("Top Career", best["career"])
 
-            st.metric(
-                "Careers Analyzed",
-                len(recommendations)
-            )
-
-        with col2:
-
-            st.metric(
-                "Top Career",
-                best_career["career"]
-            )
-
-        with col3:
-
-            st.metric(
-                "Highest Match",
-                f'{best_career["score"]}%'
-            )
-
-        st.divider()
-
-        st.subheader("Top Career Recommendations")
-
-        for index, career in enumerate(
-            recommendations[:15],
-            start=1
-        ):
-
-            with st.expander(
-                f'{index}. {career["career"]} '
-                f'- {career["score"]}% Match'
-            ):
-
-                st.write(career["description"])
-
-                st.write("Field:", career["field"])
-
-                st.write(
-                    "Education:",
-                    career["education"]
-                )
-
-                st.write(
-                    "Study Path:",
-                    career["study_path"]
-                )
-
-                st.write(
-                    "Required Skills:",
-                    ", ".join(career["required_skills"])
-                )
-
-                st.write(
-                    "Matched Skills:",
-                    ", ".join(career["matched_skills"])
-                )
-
-                st.write(
-                    "Missing Skills:",
-                    ", ".join(career["missing_skills"])
-                )
-
-        st.divider()
-
-        st.subheader("Career Comparison Table")
-
-        comparison_data = []
-
-        for career in recommendations:
-
-            comparison_data.append({
-
-                "Career": career["career"],
-
-                "Field": career["field"],
-
-                "Match Score": career["score"],
-
-                "Education": career["education"],
-
-                "Study Path": career["study_path"]
-
-            })
-
-        comparison_df = pd.DataFrame(comparison_data)
-
-        st.dataframe(
-            comparison_df,
-            use_container_width=True,
-            hide_index=True
+        col2.metric(
+            "Match Score",
+            f"{best['match_score']}%"
         )
 
-        st.subheader("Career Matching Score Analysis")
+        col3.metric("Available Careers", len(results))
 
-        chart_data = comparison_df.set_index(
-            "Career"
-        )[["Match Score"]]
+        section_heading("📈 Career Match Overview")
 
-        st.bar_chart(chart_data)
+        chart_df = pd.DataFrame(results)
 
-        st.caption(
-            "Matching scores are based on selected skills "
-            "and interests. They are not predictions of "
-            "future career success."
-        )
+        chart_df = chart_df[
+            ["career", "match_score"]
+        ].set_index("career")
+
+        st.bar_chart(chart_df)
+
+        section_heading("🧩 Skill and Interest Analysis")
+
+        analysis_df = pd.DataFrame(results)[
+            [
+                "career",
+                "skill_score",
+                "interest_score"
+            ]
+        ]
+
+        analysis_df = analysis_df.set_index("career")
+
+        st.bar_chart(analysis_df)
 
 
-# =====================================================
-# CAREER EXPLORER
-# =====================================================
+# ==========================================================
+# 10. CAREER EXPLORER
+# ==========================================================
 
 elif page == "Career Explorer":
 
-    st.title("🌍 Career Explorer")
-
-    st.write(
-        "Explore careers across different professional fields."
-    )
+    st.title("🔍 Career Explorer")
 
     try:
 
-        career_data = load_careers()
+        careers = get_all_careers()
 
-        available_fields = sorted(
-            career_data["field"].unique().tolist()
-        )
+        search = st.text_input("Search for a career")
 
-        selected_field = st.selectbox(
-            "Select Career Field",
-            ["All Fields"] + available_fields
-        )
+        filtered = careers[
+            careers["career"].astype(str).str.contains(
+                search,
+                case=False,
+                na=False
+            )
+        ]
 
-        if selected_field == "All Fields":
+        if filtered.empty:
+            st.warning("No matching careers found.")
 
-            filtered_data = career_data
-
-        else:
-
-            filtered_data = career_data[
-                career_data["field"] == selected_field
-            ]
-
-        search_text = st.text_input(
-            "Search Career",
-            placeholder="Example: Software Engineer"
-        )
-
-        if search_text:
-
-            filtered_data = filtered_data[
-                filtered_data["career"].str.contains(
-                    search_text,
-                    case=False,
-                    na=False
-                )
-            ]
-
-        st.write(
-            f"Found {len(filtered_data)} careers."
-        )
-
-        for _, career in filtered_data.iterrows():
+        for _, career in filtered.iterrows():
 
             with st.expander(
-                f'💼 {career["career"]} — {career["field"]}'
+                f"💼 {career['career']} — {career['field']}"
             ):
 
+                st.write("**Description**")
                 st.write(career["description"])
 
-                st.write(
-                    "**Education:**",
-                    career["education"]
+                st.write("**Education**")
+                st.write(career["education"])
+
+                st.write("**Study Path**")
+                st.write(career["study_path"])
+
+                st.write("**Required Skills**")
+                st.write(career["skills"])
+
+                st.write("**Interests**")
+                st.write(career["interests"])
+
+    except Exception as error:
+        show_error(error)
+
+
+# ==========================================================
+# 11. CAREER COMPARISON
+# ==========================================================
+
+elif page == "Career Comparison":
+
+    st.title("⚖️ Career Comparison System")
+
+    results = get_selected_career_results()
+
+    if not results:
+
+        st.info("Complete Career Analyzer first.")
+
+    else:
+
+        career_names = [
+            item["career"] for item in results
+        ]
+
+        selected = st.multiselect(
+            "Choose careers to compare",
+            career_names
+        )
+
+        if selected:
+
+            comparison = compare_careers(
+                results,
+                selected
+            )
+
+            comparison_df = pd.DataFrame(comparison)
+
+            st.dataframe(
+                comparison_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            best = get_best_match(comparison)
+
+            if best:
+
+                st.success(
+                    f"Highest match among selected careers: "
+                    f"{best['Career']} "
+                    f"({best['Match Score']}%)"
                 )
 
-                st.write(
-                    "**Study Path:**",
-                    career["study_path"]
+
+# ==========================================================
+# 12. SKILL GAP ANALYZER
+# ==========================================================
+
+elif page == "Skill Gap Analyzer":
+
+    st.title("🧠 AI Skill Gap Analyzer")
+
+    try:
+
+        career_names = get_career_list()
+
+        target_career = st.selectbox(
+            "Select Your Target Career",
+            career_names
+        )
+
+        career_data = get_career_details(target_career)
+
+        required_skills = [
+            skill.strip()
+            for skill in str(career_data["skills"]).split("|")
+            if skill.strip()
+        ]
+
+        selected_skills = st.multiselect(
+            "Select Your Existing Skills",
+            get_skill_options(),
+            key="gap_selected_skills"
+        )
+
+        if st.button("Analyze Skill Gap"):
+
+            gap = calculate_skill_gap(
+                selected_skills,
+                required_skills
+            )
+
+            st.session_state.skill_gap_result = gap
+            st.session_state.skill_gap_career = target_career
+            st.session_state.skill_gap_selected = list(selected_skills)
+            st.session_state.skill_guidance = ""
+
+        gap = st.session_state.skill_gap_result
+
+        if (
+            gap
+            and st.session_state.skill_gap_career == target_career
+        ):
+
+            section_heading("📊 Your Skill Gap Results")
+
+            st.metric(
+                "Skill Completion",
+                f"{gap['completion_percentage']}%"
+            )
+
+            st.progress(
+                gap["completion_percentage"] / 100
+            )
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                st.subheader("Matched Skills")
+
+                for skill in gap["matched_skills"]:
+                    st.write(f"✅ {skill}")
+
+            with col2:
+
+                st.subheader("Skills to Develop")
+
+                for skill in gap["missing_skills"]:
+                    st.write(f"📌 {skill}")
+
+            recommendations = get_skill_recommendations(
+                gap["missing_skills"]
+            )
+
+            if recommendations:
+
+                section_heading("📚 Learning Recommendations")
+
+                st.dataframe(
+                    pd.DataFrame(recommendations),
+                    use_container_width=True,
+                    hide_index=True
                 )
 
-                st.write(
-                    "**Required Skills:**",
-                    ", ".join(
-                        str(career["skills"]).split("|")
+            if st.button("Generate AI Skill Guidance"):
+
+                with st.spinner("Generating AI guidance..."):
+
+                    guidance = generate_skill_guidance(
+                        target_career,
+                        st.session_state.skill_gap_selected,
+                        gap["missing_skills"]
                     )
-                )
 
-                st.write(
-                    "**Related Interests:**",
-                    ", ".join(
-                        str(career["interests"]).split("|")
-                    )
+                    st.session_state.skill_guidance = guidance
+
+            if st.session_state.skill_guidance:
+
+                section_heading("🤖 AI Skill Development Plan")
+
+                st.markdown(
+                    st.session_state.skill_guidance
                 )
 
     except Exception as error:
-
-        st.error("Unable to load Career Explorer.")
-
-        st.exception(error)
+        show_error(error)
 
 
-# =====================================================
-# AI CAREER GUIDANCE
-# =====================================================
+# ==========================================================
+# 13. AI CAREER GUIDANCE
+# ==========================================================
 
 elif page == "AI Career Guidance":
 
-    st.title("🤖 AI Career Guidance")
+    st.title("🤖 AI Career Guidance Generator")
 
-    st.write(
-        "Get personalized educational and career guidance "
-        "powered by Gemini AI."
-    )
+    results = get_selected_career_results()
 
-    recommendations = st.session_state["recommendations"]
-
-    if not recommendations:
+    if not results:
 
         st.info(
-            "Please complete Career Analyzer first."
+            "Complete Career Analyzer before generating AI guidance."
         )
 
     else:
 
+        st.write(
+            f"**Student:** {st.session_state.student_name}"
+        )
+
+        section_heading("🧩 Your Selected Skills")
+
+        st.write(
+            ", ".join(st.session_state.student_skills)
+            or "Not provided"
+        )
+
+        section_heading("❤️ Your Selected Interests")
+
+        st.write(
+            ", ".join(st.session_state.student_interests)
+            or "Not provided"
+        )
+
         if st.button(
-            "Generate AI Career Guidance",
-            type="primary",
-            use_container_width=True
+            "Generate My AI Career Report",
+            type="primary"
+        ):
+
+            with st.spinner(
+                "Generating your personalized report..."
+            ):
+
+                recommendations = "\n".join(
+                    [
+                        f"{item['career']}: {item['match_score']}%"
+                        for item in results[:5]
+                    ]
+                )
+
+                report = generate_career_guidance(
+                    st.session_state.student_name or "Student",
+                    st.session_state.student_skills,
+                    st.session_state.student_interests,
+                    recommendations
+                )
+
+                st.session_state.ai_report = report
+
+                log_activity(
+                    st.session_state.student_name or "Student",
+                    "Generated AI Career Guidance"
+                )
+
+        if st.session_state.ai_report:
+
+            section_heading("📄 Your Personalized AI Report")
+
+            st.markdown(
+                st.session_state.ai_report
+            )
+
+            try:
+
+                pdf_bytes = generate_career_pdf(
+                    st.session_state.student_name or "Student",
+                    results,
+                    st.session_state.ai_report
+                )
+
+                st.download_button(
+                    label="📄 Download Career Report (PDF)",
+                    data=pdf_bytes,
+                    file_name="CareerAI_Career_Report.pdf",
+                    mime="application/pdf"
+                )
+
+            except Exception as error:
+                show_error(error)
+
+
+# ==========================================================
+# 14. LEARNING ROADMAP
+# ==========================================================
+
+elif page == "Learning Roadmap":
+
+    st.title("🗺️ Personalized Learning Roadmap")
+
+    try:
+
+        career_names = get_career_list()
+
+        target_career = st.selectbox(
+            "Select Your Target Career",
+            career_names
+        )
+
+        details = get_career_details(target_career)
+
+        section_heading(f"🎯 Roadmap: {target_career}")
+
+        roadmap_steps = [
+            ("Stage 1 - Education", details["education"]),
+            ("Stage 2 - Study Path", details["study_path"]),
+            ("Stage 3 - Required Skills", details["skills"]),
+            ("Stage 4 - Career Interests", details["interests"])
+        ]
+
+        for title, description in roadmap_steps:
+
+            with st.expander(title, expanded=True):
+                st.write(description)
+
+        st.info(
+            "Follow these stages progressively. "
+            "Adapt the roadmap according to your learning needs."
+        )
+
+    except Exception as error:
+        show_error(error)
+
+
+# ==========================================================
+# 15. COURSE RECOMMENDATIONS
+# ==========================================================
+
+elif page == "Course Recommendations":
+
+    st.title("📚 Course Recommendation System")
+
+    try:
+
+        career_names = get_career_list()
+
+        target_career = st.selectbox(
+            "Select Your Career",
+            career_names
+        )
+
+        details = get_career_details(target_career)
+
+        career_skills = [
+            skill.strip()
+            for skill in str(details["skills"]).split("|")
+            if skill.strip()
+        ]
+
+        st.write(
+            "These courses are selected using the career field "
+            "and its required skills."
+        )
+
+        courses = recommend_courses(
+            details["field"],
+            career_skills
+        )
+
+        if courses:
+
+            course_df = pd.DataFrame(courses)
+
+            st.dataframe(
+                course_df[
+                    [
+                        "course_name",
+                        "field",
+                        "skill",
+                        "platform",
+                        "level",
+                        "url"
+                    ]
+                ],
+                use_container_width=True,
+                hide_index=True
+            )
+
+            section_heading("🔗 Course Links")
+
+            for course in courses:
+
+                st.markdown(
+                    f"- [{course['course_name']}]"
+                    f"({course['url']}) — {course['platform']}"
+                )
+
+        else:
+
+            st.warning(
+                "No matching courses found in courses.csv."
+            )
+
+    except Exception as error:
+        show_error(error)
+
+
+# ==========================================================
+# 16. AI CAREER CHATBOT
+# ==========================================================
+
+elif page == "AI Career Chatbot":
+
+    st.title("💬 CareerAI Assistant")
+
+    st.write(
+        "Ask questions about careers, education, "
+        "technology and learning."
+    )
+
+    for message in st.session_state.chat_history:
+
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    user_message = st.chat_input(
+        "Ask your career question..."
+    )
+
+    if user_message:
+
+        st.session_state.chat_history.append({
+            "role": "user",
+            "content": user_message
+        })
+
+        with st.chat_message("user"):
+            st.markdown(user_message)
+
+        with st.chat_message("assistant"):
+
+            with st.spinner("Thinking..."):
+
+                response = get_chatbot_response(
+                    user_message,
+                    st.session_state.chat_history[:-1]
+                )
+
+                st.markdown(response)
+
+        st.session_state.chat_history.append({
+            "role": "assistant",
+            "content": response
+        })
+
+    if st.button("Clear Chat History"):
+
+        st.session_state.chat_history = []
+
+        st.rerun()
+
+
+# ==========================================================
+# 17. STUDENT PROGRESS TRACKER
+# ==========================================================
+
+elif page == "Student Progress Tracker":
+
+    st.title("📈 Student Progress Tracker")
+
+    student_name = st.text_input(
+        "Enter Student Name",
+        value=st.session_state.student_name,
+        key="progress_student_name"
+    )
+
+    target_career = st.text_input(
+        "Target Career",
+        key="progress_target_career"
+    )
+
+    milestone = st.text_input(
+        "Learning Milestone",
+        key="progress_milestone"
+    )
+
+    if st.button("Add Learning Milestone"):
+
+        if (
+            student_name.strip()
+            and target_career.strip()
+            and milestone.strip()
         ):
 
             try:
 
-                with st.spinner(
-                    "Gemini AI is preparing your personalized report..."
-                ):
+                add_milestone(
+                    student_name.strip(),
+                    target_career.strip(),
+                    milestone.strip()
+                )
 
-                    guidance = generate_ai_guidance(
+                log_activity(
+                    student_name.strip(),
+                    f"Added milestone: {milestone}"
+                )
 
-                        education=st.session_state["education"],
+                st.success("Milestone saved!")
 
-                        interests=st.session_state["interests"],
+                st.rerun()
 
-                        skills=st.session_state["skills"],
+            except Exception as error:
+                show_error(error)
 
-                        recommendations=recommendations
+        else:
 
+            st.warning("Please complete all fields.")
+
+    if student_name.strip():
+
+        try:
+
+            records = get_student_progress(
+                student_name.strip()
+            )
+
+            summary = get_progress_summary(
+                student_name.strip()
+            )
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Total Milestones",
+                summary["total_milestones"]
+            )
+
+            col2.metric(
+                "Completed",
+                summary["completed_milestones"]
+            )
+
+            col3.metric(
+                "Progress",
+                f"{summary['completion_percentage']}%"
+            )
+
+            st.progress(
+                summary["completion_percentage"] / 100
+            )
+
+            section_heading("📝 Your Learning Milestones")
+
+            for record in records:
+
+                completed = st.checkbox(
+                    record["milestone"],
+                    value=bool(record["completed"]),
+                    key=f"milestone_{record['id']}"
+                )
+
+                if completed != bool(record["completed"]):
+
+                    update_milestone(
+                        student_name.strip(),
+                        record["career"],
+                        record["milestone"],
+                        completed
                     )
 
-                    st.session_state["guidance"] = guidance
+                    st.rerun()
 
-            except Exception as error:
+            section_heading("📚 Activity History")
 
-                st.error(
-                    "Unable to generate AI guidance."
-                )
-
-                st.caption(str(error))
-
-        if st.session_state["guidance"]:
-
-            st.divider()
-
-            st.subheader(
-                "Your Personalized AI Career Report"
+            activity = get_activity_history(
+                student_name.strip()
             )
 
-            st.markdown(
-                st.session_state["guidance"]
-            )
+            if activity:
 
-            st.divider()
-
-            try:
-
-                pdf_file = create_career_pdf()
-
-                st.download_button(
-                    label="📄 Download Career Report (PDF)",
-                    data=pdf_file,
-                    file_name="CareerAI_Career_Report.pdf",
-                    mime="application/pdf",
-                    use_container_width=True
+                st.dataframe(
+                    pd.DataFrame(activity),
+                    use_container_width=True,
+                    hide_index=True
                 )
 
-            except Exception as error:
-
-                st.error(
-                    "Unable to create PDF report."
-                )
-
-                st.caption(str(error))
+        except Exception as error:
+            show_error(error)
 
 
-# =====================================================
-# LEARNING ROADMAP
-# =====================================================
+# ==========================================================
+# 18. ADMIN DASHBOARD
+# ==========================================================
 
-elif page == "Learning Roadmap":
+elif page == "Admin Dashboard":
 
-    st.title("📚 Personalized Learning Roadmap")
+    st.title("🔐 Admin Dashboard")
 
-    st.write(
-        "Choose a recommended career to explore its "
-        "personalized learning pathway."
-    )
+    if not st.session_state.admin_authenticated:
 
-    recommendations = st.session_state["recommendations"]
-
-    if not recommendations:
-
-        st.info(
-            "Please complete Career Analyzer first "
-            "to generate your personalized roadmap."
+        password = st.text_input(
+            "Admin Password",
+            type="password"
         )
+
+        if st.button("Login"):
+
+            if verify_admin_password(password):
+
+                st.session_state.admin_authenticated = True
+
+                st.rerun()
+
+            else:
+
+                st.error("Incorrect admin password.")
 
     else:
 
-        career_options = [
-            item["career"]
-            for item in recommendations
-        ]
+        st.success("Admin authentication successful.")
 
-        selected_career = st.selectbox(
-            "Choose Your Career",
-            career_options
-        )
+        if st.button("Logout"):
 
-        selected_details = next(
-            item for item in recommendations
-            if item["career"] == selected_career
-        )
+            st.session_state.admin_authenticated = False
 
-        selected_field = selected_details["field"]
+            st.rerun()
 
-        roadmap = get_roadmap_for_career(
-            selected_career,
-            selected_field
-        )
+        try:
 
-        st.divider()
+            stats = get_admin_statistics()
 
-        st.subheader(
-            f"🎯 {selected_career}"
-        )
+            col1, col2, col3 = st.columns(3)
 
-        st.write(
-            selected_details["description"]
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            st.metric(
-                "Career Match",
-                f'{selected_details["score"]}%'
+            col1.metric(
+                "Students",
+                stats["total_students"]
             )
 
-        with col2:
-
-            st.metric(
-                "Career Field",
-                selected_field
+            col2.metric(
+                "Total Milestones",
+                stats["total_milestones"]
             )
 
-        st.divider()
-
-        st.subheader("Recommended Education")
-
-        st.info(
-            selected_details["education"]
-        )
-
-        st.subheader("Recommended Study Path")
-
-        st.write(
-            selected_details["study_path"]
-        )
-
-        st.subheader("Skills to Develop")
-
-        required_skills = selected_details["required_skills"]
-
-        matched_skills = selected_details["matched_skills"]
-
-        missing_skills = selected_details["missing_skills"]
-
-        st.write("**Skills you already selected:**")
-
-        if matched_skills:
-
-            st.write(", ".join(matched_skills))
-
-        else:
-
-            st.write("No matching skills selected yet.")
-
-        st.write("**Skills to work towards:**")
-
-        if missing_skills:
-
-            st.write(", ".join(missing_skills))
-
-        else:
-
-            st.success(
-                "All listed career skills are already selected!"
+            col3.metric(
+                "Completed Milestones",
+                stats["completed_milestones"]
             )
 
-        st.divider()
+            col4, col5 = st.columns(2)
 
-        st.subheader("Your Career Learning Journey")
+            col4.metric(
+                "Pending Milestones",
+                stats["pending_milestones"]
+            )
 
-        for item in roadmap:
+            col5.metric(
+                "Activities",
+                stats["total_activities"]
+            )
 
-            with st.expander(
-                f'{item["phase"]} ({item["duration"]})',
-                expanded=True
-            ):
+            section_heading("👨‍🎓 Student Records")
 
-                for topic in item["topics"]:
+            records = get_student_records()
 
-                    st.write(f"• {topic}")
+            if records:
 
-        st.divider()
+                st.dataframe(
+                    pd.DataFrame(records),
+                    use_container_width=True,
+                    hide_index=True
+                )
 
-        st.info(
-            "This roadmap is an educational starting point. "
-            "Professional qualifications, licensing and entry "
-            "requirements vary by country and institution. "
-            "Check the relevant official requirements before "
-            "making education or career decisions."
-        )
+            else:
+
+                st.info(
+                    "No student progress records available."
+                )
+
+        except Exception as error:
+            show_error(error)
 
 
-# =====================================================
-# FOOTER
-# =====================================================
+# ==========================================================
+# 19. FOOTER
+# ==========================================================
 
-st.markdown("""
-<div class="footer">
-CareerAI | AI-Powered Career Intelligence Platform
-<br>
-Built with Python, Streamlit and Gemini AI
-<br>
-2026
-</div>
-""", unsafe_allow_html=True)
+if page != "Home":
+
+    st.divider()
+
+    st.markdown("""
+    <div class="footer">
+        <h4>CareerAI 3.0</h4>
+        <p>AI-Powered Career Intelligence Platform</p>
+        <p class="small-note">
+            Educational guidance only.
+            Career matches are estimates, not guarantees.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)

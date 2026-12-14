@@ -2,26 +2,17 @@ import pandas as pd
 from pathlib import Path
 
 
-# =========================================
-# CAREER DATABASE LOCATION
-# =========================================
+DATA_FILE = Path(__file__).parent / "data" / "careers.csv"
 
-BASE_DIR = Path(__file__).resolve().parent
-CAREER_FILE = BASE_DIR / "data" / "careers.csv"
-
-
-# =========================================
-# LOAD CAREER DATABASE
-# =========================================
 
 def load_careers():
-
-    if not CAREER_FILE.exists():
+    """Load career information from CSV."""
+    if not DATA_FILE.exists():
         raise FileNotFoundError(
-            f"Career database not found: {CAREER_FILE}"
+            f"Career dataset not found: {DATA_FILE}"
         )
 
-    df = pd.read_csv(CAREER_FILE)
+    df = pd.read_csv(DATA_FILE)
 
     required_columns = [
         "career",
@@ -30,7 +21,7 @@ def load_careers():
         "education",
         "study_path",
         "skills",
-        "interests"
+        "interests",
     ]
 
     missing = [
@@ -40,157 +31,116 @@ def load_careers():
 
     if missing:
         raise ValueError(
-            f"Missing CSV columns: {missing}"
+            f"Missing columns in careers.csv: {missing}"
         )
 
-    df = df.fillna("")
-
-    return df
+    return df.fillna("")
 
 
-# =========================================
-# CONVERT CSV VALUES TO LISTS
-# =========================================
-
-def convert_to_list(value):
-
-    if pd.isna(value) or not str(value).strip():
+def split_values(value):
+    """Convert pipe-separated CSV values into a list."""
+    if not value:
         return []
 
     return [
-        item.strip()
+        item.strip().lower()
         for item in str(value).split("|")
         if item.strip()
     ]
 
 
-# =========================================
-# CAREER MATCHING ENGINE
-# =========================================
-
-def get_career_recommendations(
-    skills,
-    interests=None,
-    education=None
+def calculate_career_match(
+    student_skills,
+    student_interests
 ):
+    """Calculate rule-based career matching scores."""
 
-    df = load_careers()
+    careers = load_careers()
 
-    selected_skills = {
+    student_skills = {
         str(skill).strip().lower()
-        for skill in (skills or [])
+        for skill in student_skills
+        if str(skill).strip()
     }
 
-    selected_interests = {
-        str(interest).strip().lower()
-        for interest in (interests or [])
+    student_interests = {
+        str(item).strip().lower()
+        for item in student_interests
+        if str(item).strip()
     }
 
     results = []
 
-    for _, row in df.iterrows():
+    for _, career in careers.iterrows():
 
-        required_skills = convert_to_list(
-            row["skills"]
+        required_skills = set(
+            split_values(career["skills"])
         )
 
-        career_interests = convert_to_list(
-            row["interests"]
+        required_interests = set(
+            split_values(career["interests"])
         )
 
-        career_skills = {
-            skill.lower()
-            for skill in required_skills
-        }
-
-        career_interests_set = {
-            interest.lower()
-            for interest in career_interests
-        }
-
-        matched_skills = (
-            selected_skills & career_skills
+        skill_score = (
+            len(student_skills & required_skills)
+            / len(required_skills) * 100
+            if required_skills else 0
         )
 
-        missing_skills = (
-            career_skills - selected_skills
+        interest_score = (
+            len(student_interests & required_interests)
+            / len(required_interests) * 100
+            if required_interests else 0
         )
 
-        matched_interests = (
-            selected_interests
-            & career_interests_set
+        match_score = (
+            skill_score * 0.70
+            + interest_score * 0.30
         )
-
-        # Skill match percentage
-        if career_skills:
-
-            skill_score = (
-                len(matched_skills)
-                / len(career_skills)
-            ) * 70
-
-        else:
-            skill_score = 0
-
-        # Interest match percentage
-        if career_interests_set:
-
-            interest_score = (
-                len(matched_interests)
-                / len(career_interests_set)
-            ) * 30
-
-        else:
-            interest_score = 0
-
-        score = round(
-            skill_score + interest_score,
-            2
-        )
-
-        # Education information
-        education_path = str(
-            row["education"]
-        )
-
-        if education:
-            education_text = education_path
-        else:
-            education_text = education_path
 
         results.append({
-
-            "career": row["career"],
-
-            "field": row["field"],
-
-            "description": row["description"],
-
-            "education": education_text,
-
-            "study_path": row["study_path"],
-
-            "required_skills": required_skills,
-
-            "matched_skills": sorted(
-                matched_skills
-            ),
-
-            "missing_skills": sorted(
-                missing_skills
-            ),
-
-            "matched_interests": sorted(
-                matched_interests
-            ),
-
-            "score": score
-
+            "career": career["career"],
+            "field": career["field"],
+            "description": career["description"],
+            "education": career["education"],
+            "study_path": career["study_path"],
+            "skills": career["skills"],
+            "interests": career["interests"],
+            "skill_score": round(skill_score, 2),
+            "interest_score": round(interest_score, 2),
+            "match_score": round(match_score, 2),
         })
 
     results.sort(
-        key=lambda item: item["score"],
+        key=lambda item: item["match_score"],
         reverse=True
     )
 
     return results
+
+
+def get_all_careers():
+    """Return all available careers."""
+    return load_careers()
+
+
+def get_career_names():
+    """Return career names."""
+    careers = load_careers()
+    return careers["career"].tolist()
+
+
+def get_career_details(career_name):
+    """Find a career using its name."""
+
+    careers = load_careers()
+
+    matched = careers[
+        careers["career"].astype(str).str.lower()
+        == str(career_name).strip().lower()
+    ]
+
+    if matched.empty:
+        return None
+
+    return matched.iloc[0].to_dict()
